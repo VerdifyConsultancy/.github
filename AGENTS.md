@@ -9,6 +9,12 @@ Source of the VerdifyConsultancy organization profile: GitHub renders `profile/R
 - It owns `profile/README.md`, the public landing page of the organization. [`OWNERSHIP.md`](OWNERSHIP.md) lists the items.
 - `ci/check.sh` is a local check. The repository has no GitHub Actions workflows and no required check.
 
+## Track work
+
+- The maintainers track work on this repository in its list on their task board, https://tasks.vallery.net/projects/148 (sign-in needed). That list is the system of record. Do not open a GitHub issue for this work.
+- Without access to the board, write on the pull request.
+- People outside the team may still open GitHub issues; answer those on GitHub. From a task, only its link belongs in this repository or on its GitHub pages.
+
 ## Change, check and publish
 
 - Take wording, service names and links from the live site, https://verdify.ai. Do not write new marketing copy here, and never add a claim the site does not make.
