@@ -55,7 +55,7 @@ cd verdify-org-profile
 1. Take the wording, names and links from the live site. Add no claim that the site does not make.
 2. Create a branch and edit `profile/README.md`. Preview it in any Markdown viewer, or on the branch's page at GitHub.
 3. Run the check while the edits are unstaged, then test the links (both below).
-4. Stage files by name and read `git diff --cached`. The repository is public for good: no internal host name, address, credential, client name or path from a workstation, in the files, the commit message, the branch name or the pull request.
+4. Stage files by name and read `git diff --cached`. The repository is public for good, so nothing private goes in the files, the commit message, the branch name or the pull request. [`AGENTS.md`](AGENTS.md), "Hazards", has the list.
 5. Open a pull request against `main` and merge it by squash or rebase; `main` requires a linear history.
 
 ## Check
@@ -77,7 +77,7 @@ grep -oE 'https?://[^] )]+' profile/README.md | sort -u |
   xargs -P 8 -I{} curl -sL --max-time 20 -o /dev/null -w '%{http_code} %{url_effective}\n' {}
 ```
 
-Every line must begin with `200`.
+Every line must begin with `200`. That does not prove that a page still holds what the profile says about it, and a page that forwards to another one answers 200 too, so open the links you changed.
 
 ## Publish and verify
 
@@ -108,7 +108,7 @@ The repository has no telemetry or alert of its own. The link test above finds a
 ## Roll back and recover
 
 - **Undo a change:** `git revert <commit>` on a branch, then a pull request and a merge. The old page is back when the merge is published.
-- **Recover the repository:** GitHub holds the main copy, and every full clone holds the complete history. Pushing a clone's `main` to a new public repository named `.github` in the organization restores the page. An organization owner has to set the branch protection, secret scanning and push protection again. This recovery has not been tried.
+- **Recover the repository:** GitHub holds the main copy, and every full clone holds the complete history. Pushing a clone's `main` to a new public repository named `.github` in the organization restores the page. An organization owner has to set the branch protection, secret scanning and push protection again. Neither the revert nor this recovery has been tried.
 
 ## Ownership and help
 
