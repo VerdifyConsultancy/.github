@@ -29,7 +29,7 @@ Nothing keeps the profile and the site in step automatically. When the site chan
 
 | Path | What it is |
 |---|---|
-| [`profile/README.md`](profile/README.md) | The organization profile. The only file that visitors of the organization page see. |
+| [`profile/README.md`](profile/README.md) | The organization profile. The only file shown on the organization page. |
 | [`AGENTS.md`](AGENTS.md) | The rules for changing, checking and publishing, for people and coding agents. The authority when this page differs. |
 | [`OWNERSHIP.md`](OWNERSHIP.md) | What the repository owns, in short. |
 | [`ci/check.sh`](ci/check.sh) | The local check. |
@@ -66,11 +66,11 @@ ci/check.sh
 
 It exits 0 and prints nothing when all is well. It finds:
 
-- whitespace errors in the **unstaged** diff of tracked files;
-- conflict markers in files other than Markdown;
+- whitespace errors and conflict markers in the **unstaged** diff of tracked files, Markdown included;
+- conflict markers in any other file than Markdown, also when committed;
 - YAML files that do not parse (there are none today).
 
-It does not check the text or links of the profile. There is no automatic check on a pull request and no required one, so the review of the diff and the link test are the gate:
+It does not check the text or links of the profile, and it passes an emptied or deleted one. There is no automatic check on a pull request and no required one, so the review of the diff and the link test are the gate:
 
 ```sh
 grep -oE 'https?://[^] )]+' profile/README.md | sort -u |
@@ -98,20 +98,20 @@ Then open <https://github.com/VerdifyConsultancy> and read the page.
 | The organization page shows old text | Compare the hashes above. If they are equal, reload without the cache; GitHub renders the page. |
 | The organization page shows no profile | The repository must be public and named `.github`, and the file must be at `profile/README.md`. |
 | A link does not answer 200 | Look for the page's new address on [verdify.ai](https://verdify.ai/) and correct the profile. |
-| `ci/check.sh` says `yq: No such file or directory` or similar | Install `yq`. It is only called when a YAML file exists. |
+| `ci/check.sh` says `xargs: yq: No such file or directory` | Install `yq`. This can happen only once a YAML file exists. |
 | `ci/check.sh` finds nothing although a file has whitespace errors | The edit is staged or committed. Use `git diff --cached --check`, or `git diff --check origin/main...HEAD`. |
 
 ## Monitoring
 
-The repository has no telemetry or alert of its own. A broken link or outdated wording is found by the checks above or by a reader.
+The repository has no telemetry or alert of its own. The link test above finds a broken link when somebody runs it. Outdated wording is found only by comparing the profile with [verdify.ai](https://verdify.ai/).
 
 ## Roll back and recover
 
 - **Undo a change:** `git revert <commit>` on a branch, then a pull request and a merge. The old page is back when the merge is published.
-- **Recover the repository:** GitHub holds the main copy, and every full clone holds the complete history. Pushing a clone's `main` to a new public repository named `.github` in the organization restores the page; the branch protection has to be set again.
+- **Recover the repository:** GitHub holds the main copy, and every full clone holds the complete history. Pushing a clone's `main` to a new public repository named `.github` in the organization restores the page. An organization owner has to set the branch protection, secret scanning and push protection again. This recovery has not been tried.
 
 ## Ownership and help
 
 The maintainers of the VerdifyConsultancy organization own this repository; organization owners manage its settings and branch protection. [`OWNERSHIP.md`](OWNERSHIP.md) has the scope and [`AGENTS.md`](AGENTS.md) the full rules.
 
-Found a mistake on the profile? [Open an issue](https://github.com/VerdifyConsultancy/.github/issues). To talk to Verdify about work, use [the site](https://verdify.ai/book-a-fit-call/). Greenhouse claims and the lab site belong to [jvallery/verdify-platform](https://github.com/jvallery/verdify-platform).
+Not on the team and found a mistake? [Open an issue](https://github.com/VerdifyConsultancy/.github/issues). Maintainers follow "Track work" in [`AGENTS.md`](AGENTS.md). To talk to Verdify about work, use [the site](https://verdify.ai/book-a-fit-call/). Greenhouse claims and the lab site belong to [jvallery/verdify-platform](https://github.com/jvallery/verdify-platform).
