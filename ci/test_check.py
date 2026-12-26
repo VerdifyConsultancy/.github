@@ -148,7 +148,47 @@ class CheckTests(unittest.TestCase):
 
     def test_missing_base_ref(self):
         self.git("update-ref", "-d", "refs/remotes/origin/main")
-        self.check("Needed a single revision")
+        self.check("Not a valid object name origin/main")
+
+    def test_required_files_removed_from_index(self):
+        for name in ("profile/README.md", "version-register.json"):
+            with self.subTest(name=name):
+                self.git("rm", "--cached", name)
+                self.check(f"{name} must be tracked")
+                self.git("add", name)
+
+    def test_staged_bad_profile_with_healthy_worktree(self):
+        original = self.profile.read_text()
+        cases = [
+            ("", "must exist and contain text"),
+            (f"[Dead]({self.url}/missing)\n", "expected HTTP 200, got 404"),
+        ]
+        for content, error in cases:
+            with self.subTest(error=error):
+                self.profile.write_text(content)
+                self.git("add", "profile/README.md")
+                self.profile.write_text(original)
+                self.check(error)
+
+    def test_staged_bad_register_with_healthy_worktree(self):
+        register = self.repo / "version-register.json"
+        original = register.read_text()
+        register.write_text("{")
+        self.git("add", "version-register.json")
+        register.write_text(original)
+        self.check("version-register.json: index:")
+
+    def test_main_whitespace_fix_does_not_break_older_branch(self):
+        original = self.profile.read_text()
+        self.profile.write_text(original + "Inherited whitespace \n")
+        self.git("add", "profile/README.md")
+        self.git("-c", "commit.gpgsign=false", "commit", "-qm", "Old baseline")
+        self.profile.write_text(original)
+        self.git("add", "profile/README.md")
+        self.git("-c", "commit.gpgsign=false", "commit", "-qm", "Main fixes whitespace")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        self.git("checkout", "--detach", "HEAD~1")
+        self.check()
 
 
 if __name__ == "__main__":

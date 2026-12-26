@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Local profile check: branch/index/worktree whitespace against origin/main,
+# Local profile check: branch/index/worktree whitespace since branching from main,
 # conflict markers, profile content and links, JSON syntax, forbidden agent files.
 # Needs bash, git, Python 3 and curl. Link requests follow at most five redirects,
 # connect within five seconds and finish within twenty seconds each.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-git rev-parse --verify origin/main >/dev/null
-git diff --check origin/main HEAD
-git diff --cached --check origin/main
-git diff --check origin/main
+base=$(git merge-base origin/main HEAD)
+git diff --check "$base" HEAD
+git diff --cached --check "$base"
+git diff --check "$base"
 
 python3 - <<'PY'
 import concurrent.futures
@@ -42,30 +42,43 @@ for path in sorted(set(tracked + git_paths("--others", "--exclude-standard"))):
     ):
         fail(f"{path}: conflict markers found")
 
-profile = Path("profile/README.md")
-if not profile.is_file() or not profile.read_text().strip():
-    fail("profile/README.md must exist and contain text")
-
-
 def invalid_constant(value):
     raise ValueError(f"invalid JSON constant {value}")
 
 
-try:
-    json.loads(Path("version-register.json").read_text(), parse_constant=invalid_constant)
-except (OSError, ValueError) as error:
-    fail(f"version-register.json: {error}")
+def versions(name):
+    path = Path(name)
+    if path not in tracked:
+        fail(f"{name} must be tracked")
+    if not path.is_file():
+        fail(f"{name} must exist and contain text")
+    index = subprocess.check_output(["git", "show", f":{name}"]).decode()
+    return [("index", index), ("worktree", path.read_text())]
+
+
+for state, content in versions("version-register.json"):
+    try:
+        json.loads(content, parse_constant=invalid_constant)
+    except ValueError as error:
+        fail(f"version-register.json: {state}: {error}")
 
 # The profile uses simple absolute HTTP(S) URLs (inline/reference links,
-# autolinks and HTML attributes); check each distinct URL once.
-urls = sorted(set(re.findall(r'https?://[^\s<>"\[\])]+', profile.read_text())))
-if not urls:
-    fail("profile/README.md must contain an HTTP(S) link")
+# autolinks and double-quoted HTML attributes); check each distinct URL once.
+urls = set()
+for state, content in versions("profile/README.md"):
+    if not content.strip():
+        fail(f"profile/README.md must exist and contain text ({state})")
+    if re.search(r"^(?:<{7}|={7}\r?$|>{7}|\|{7})", content, re.MULTILINE):
+        fail(f"profile/README.md: {state}: conflict markers found")
+    links = re.findall(r'https?://[^\s<>"\[\])]+', content)
+    if not links:
+        fail(f"profile/README.md must contain an HTTP(S) link ({state})")
+    urls.update(links)
 
 
 def check_link(url):
     result = subprocess.run(
-        ["curl", "-q", "--silent", "--show-error", "--location",
+        ["curl", "-q", "--globoff", "--silent", "--show-error", "--location",
          "--proto", "=http,https", "--proto-redir", "=http,https",
          "--connect-timeout", "5", "--max-time", "20", "--max-redirs", "5",
          "--output", "/dev/null", "--write-out", "%{http_code}", "--url", url],
@@ -76,7 +89,7 @@ def check_link(url):
 
 
 with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
-    errors = [error for error in pool.map(check_link, urls) if error]
+    errors = [error for error in pool.map(check_link, sorted(urls)) if error]
 if errors:
     fail("\n".join(errors))
 PY

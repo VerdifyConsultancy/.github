@@ -68,14 +68,16 @@ ci/check.sh
 
 It exits 0 and prints nothing when all is well. It finds:
 
-- whitespace errors in the branch's committed changes, the index and the worktree, each compared with `origin/main`;
+- whitespace errors in the branch's committed changes, the index and the worktree, each compared with the merge base of `HEAD` and `origin/main`;
 - conflict markers in current tracked and non-ignored new text files, including committed Markdown on a clean checkout;
-- a missing, empty or whitespace-only `profile/README.md`, or one with no HTTP(S) URLs;
+- an untracked, missing, empty or whitespace-only `profile/README.md`, or one with no HTTP(S) URLs;
 - invalid JSON in `version-register.json` (syntax only, not its schema or factual accuracy);
 - a tracked `CLAUDE.md` at any depth, even if ignored or deleted from the worktree;
 - profile HTTP(S) URLs whose final response is not 200, or whose request fails.
 
-The link check extracts simple absolute HTTP(S) URLs from the profile, checks each distinct URL once and runs at most eight requests at a time. Each request has a five-second connection timeout, a twenty-second total timeout and a limit of five redirects. Network failures fail the check. Keep profile URLs unambiguous: no literal whitespace, brackets or closing parentheses in a URL; percent-encode them. Relative links are not checked. The unused YAML parse step has been removed; `yq` is not needed.
+The profile content, conflict markers and links, and the tracked register's JSON syntax, are checked in both the index and worktree: a healthy working copy must not hide a broken staged version. Whitespace checks cover changes since branching from `origin/main`, rather than inherited whitespace already in that base.
+
+The link check extracts simple absolute HTTP(S) URLs from the profile, checks each distinct URL once and runs at most eight requests at a time. Each request has a five-second connection timeout, a twenty-second total timeout and a limit of five redirects. Network failures fail the check. Keep profile URLs unambiguous: use Markdown links or angle-bracket autolinks to separate URLs from sentence punctuation, and percent-encode literal whitespace, brackets or closing parentheses in URLs. Relative links are not checked. The unused YAML parse step has been removed; `yq` is not needed.
 
 It exits 0 silently on a healthy clean checkout too. It needs `origin/main` locally and does not fetch it for you. There is no automatic check on a pull request and no required one, so running the check and reviewing the diff remain the gate.
 
@@ -115,7 +117,7 @@ Then open <https://github.com/VerdifyConsultancy> and read the page.
 | A link does not answer 200 | Look for the page's new address on [verdify.ai](https://verdify.ai/) and correct the profile. |
 | `ci/check.sh` cannot resolve `origin/main` | Run `git fetch origin`; the check requires that comparison ref. |
 | A link check times out | Check connectivity and the destination, then rerun. A timeout fails the check rather than skipping the URL. |
-| A whitespace error is still reported after editing the file | The index or branch commit may still contain it. The check examines all three states against `origin/main`. |
+| A whitespace error is still reported after editing the file | The index or branch commit may still contain it. The check examines all three states against the merge base with `origin/main`. |
 
 ## Monitoring
 
