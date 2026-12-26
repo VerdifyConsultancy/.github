@@ -33,6 +33,7 @@ Nothing keeps the profile and the site in step automatically. When the site chan
 | [`AGENTS.md`](AGENTS.md) | The rules for changing, checking and publishing, for people and coding agents. The authority when this page differs. |
 | [`OWNERSHIP.md`](OWNERSHIP.md) | What the repository owns, in short. |
 | [`ci/check.sh`](ci/check.sh) | The local check. |
+| [`ci/test_check.py`](ci/test_check.py) | Disposable regression fixtures for the check. |
 | [`version-register.json`](version-register.json) | The external things the repository relies on, with their versions and support policy. |
 | [`.gitignore`](.gitignore) | Keeps `CLAUDE.md` out; agent instructions live in `AGENTS.md` only. |
 
@@ -43,7 +44,7 @@ Nothing keeps the profile and the site in step automatically. When the site chan
 
 ## Set up
 
-You need `git`, `bash`, `grep`, `find`, `xargs` and [`yq`](https://github.com/mikefarah/yq) (the Go version by mikefarah) for the local check, and `curl` and the [GitHub CLI](https://cli.github.com/) (`gh`, signed in) for the verification below. There is nothing to configure, install or start.
+You need Git, Bash, Python 3 (standard library only) and curl for the local check, and the [GitHub CLI](https://cli.github.com/) (`gh`, signed in) for the verification below. There is no service to configure or start.
 
 ```sh
 git clone https://github.com/VerdifyConsultancy/.github.git verdify-org-profile
@@ -54,27 +55,43 @@ cd verdify-org-profile
 
 1. Take the wording, names and links from the live site. Add no claim that the site does not make.
 2. Create a branch and edit `profile/README.md`. Preview it in any Markdown viewer, or on the branch's page at GitHub.
-3. Run the check while the edits are unstaged, then test the links (both below).
+3. Fetch `origin/main` and run the check while the edits are unstaged (below). Review the destinations of links you changed.
 4. Stage files by name and read `git diff --cached`. The repository is public for good, so nothing private goes in the files, the commit message, the branch name or the pull request. [`AGENTS.md`](AGENTS.md), "Hazards", has the list.
 5. Open a pull request against `main` and merge it by squash or rebase; `main` requires a linear history.
 
 ## Check
 
 ```sh
+git fetch origin
 ci/check.sh
 ```
 
 It exits 0 and prints nothing when all is well. It finds:
 
-- whitespace errors and conflict markers in the **unstaged** diff of tracked files, Markdown included;
-- conflict markers in any other file than Markdown, also when committed;
-- YAML files that do not parse (there are none today).
+- whitespace errors in the branch's committed changes, the index and the worktree, each compared with the merge base of `HEAD` and `origin/main`;
+- conflict markers in current tracked and non-ignored new text files, including committed Markdown on a clean checkout;
+- an untracked, missing, empty or whitespace-only `profile/README.md`, or one with no HTTP(S) URLs;
+- invalid JSON in `version-register.json` (syntax only, not its schema or factual accuracy);
+- a tracked `CLAUDE.md` at any depth, even if ignored or deleted from the worktree;
+- profile HTTP(S) URLs whose final response is not 200, or whose request fails.
 
-It does not check the text or links of the profile, and it passes an emptied or deleted one. There is no automatic check on a pull request and no required one, so the review of the diff and the link test are the gate:
+The profile content, conflict markers and links, and the tracked register's JSON syntax, are checked in both the index and worktree: a healthy working copy must not hide a broken staged version. Whitespace checks cover changes since branching from `origin/main`, rather than inherited whitespace already in that base.
+
+The link check extracts simple absolute HTTP(S) URLs from the profile, checks each distinct URL once and runs at most eight requests at a time. Each request has a five-second connection timeout, a twenty-second total timeout and a limit of five redirects. Network failures fail the check. Keep profile URLs unambiguous: use Markdown links or angle-bracket autolinks to separate URLs from sentence punctuation, and percent-encode literal whitespace, brackets or closing parentheses in URLs. Relative links are not checked. The unused YAML parse step has been removed; `yq` is not needed.
+
+It exits 0 silently on a healthy clean checkout too. It needs `origin/main` locally and does not fetch it for you. There is no automatic check on a pull request and no required one, so running the check and reviewing the diff remain the gate.
+
+Run the regression suite (temporary Git repositories and a local HTTP server; no external network):
+
+```sh
+python3 ci/test_check.py
+```
+
+For a visible link-status list during publication verification:
 
 ```sh
 grep -oE 'https?://[^] )]+' profile/README.md | sort -u |
-  xargs -P 8 -I{} curl -sL --max-time 20 -o /dev/null -w '%{http_code} %{url_effective}\n' {}
+  xargs -P 8 -I{} curl -q -sL --connect-timeout 5 --max-time 20 --max-redirs 5 -o /dev/null -w '%{http_code} %{url_effective}\n' {}
 ```
 
 Every line must begin with `200`. That does not prove that a page still holds what the profile says about it, and a page that forwards to another one answers 200 too, so open the links you changed.
@@ -98,8 +115,9 @@ Then open <https://github.com/VerdifyConsultancy> and read the page.
 | The organization page shows old text | Compare the hashes above. If they are equal, reload without the cache; GitHub renders the page. |
 | The organization page shows no profile | The repository must be public and named `.github`, and the file must be at `profile/README.md`. |
 | A link does not answer 200 | Look for the page's new address on [verdify.ai](https://verdify.ai/) and correct the profile. |
-| `ci/check.sh` says `xargs: yq: No such file or directory` | Install `yq`. This can happen only once a YAML file exists. |
-| `ci/check.sh` finds nothing although a file has whitespace errors | The edit is staged or committed. Use `git diff --cached --check`, or `git diff --check origin/main...HEAD`. |
+| `ci/check.sh` cannot resolve `origin/main` | Run `git fetch origin`; the check requires that comparison ref. |
+| A link check times out | Check connectivity and the destination, then rerun. A timeout fails the check rather than skipping the URL. |
+| A whitespace error is still reported after editing the file | The index or branch commit may still contain it. The check examines all three states against the merge base with `origin/main`. |
 
 ## Monitoring
 
