@@ -13,7 +13,7 @@ Source of the VerdifyConsultancy organization profile: GitHub renders `profile/R
 
 - The maintainers track work on this repository in its list on their task board, https://tasks.vallery.net/projects/148 (sign-in needed). That list is the system of record. Do not open a GitHub issue for this work.
 - Without access to the board, write on the pull request.
-- People outside the team may still open GitHub issues; answer those on GitHub. From a task, only its link belongs in this repository or on its GitHub pages.
+- People outside the team may still open GitHub issues; answer those on GitHub. Nothing from a task, its link included, belongs in this repository or on its GitHub pages.
 
 ## Change, check and publish
 
