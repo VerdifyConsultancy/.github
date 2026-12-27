@@ -24,7 +24,7 @@ Source of the VerdifyConsultancy organization profile: GitHub renders `profile/R
 
 ## Hazards
 
-- The repository is public: every commit, commit message, branch and pull request is readable by anyone, for good, and a scanner reads branch history. Add no internal hostnames, IP addresses, credentials, client names or absolute workstation paths (nothing that starts with a home or volume directory). Stage files by name and read `git diff --cached` before committing.
+- The repository is public: every commit, commit message, branch and pull request is readable by anyone, for good. Add no internal hostnames, IP addresses, credentials, client names or absolute workstation paths (nothing that starts with a home or volume directory). Stage files by name and read `git diff --cached` before committing.
 - GitHub applies some files in this repository to every repository in the organization that lacks its own: `workflow-templates/` and the default community health files (issue and pull request templates, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT). Add none of them here; each repository keeps its own.
 - The profile makes public claims about Verdify's services and the Public Proof Lab. Keep them consistent with the live site.
 
